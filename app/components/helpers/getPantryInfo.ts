@@ -1,4 +1,5 @@
 import { useMealPlannerStore } from '@/app/state/useMealPlannerStore';
+import { IPv4_ADRESS } from '@/app/utilities/constants';
 import { GetPantryInfoResponse } from '@/app/utilities/types';
 
 export async function getPantryInfo(token: string): Promise<void> {
@@ -10,7 +11,7 @@ export async function getPantryInfo(token: string): Promise<void> {
         // TODO: get url based on if running locally?
         // need local ip rather than localhost since phone isn't running backend
         const response = await fetch(
-            'http://192.168.0.126:8080/getPantryInfo',
+            `http://${IPv4_ADRESS}:8080/getPantryInfo`,
             {
                 method: 'GET',
                 headers: {
