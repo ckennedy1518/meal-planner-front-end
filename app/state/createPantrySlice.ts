@@ -15,11 +15,9 @@ export interface IPantrySlice {
     ) => void;
     addGroceryList: (groceryList: GroceryList) => void;
     addAddingIngredient: (ingredient: Ingredient) => void;
-    removeAddingIngredient: (ingredient: Ingredient) => void;
     addEditingIngredient: (ingredient: Ingredient) => void;
-    removeEditingIngredient: (ingredient: Ingredient) => void;
     addRemovingIngredient: (ingredient: Ingredient) => void;
-    removeRemovingIngredient: (ingredient: Ingredient) => void;
+    applyChanges: () => void;
     resetChanges: () => void;
 }
 
@@ -78,12 +76,6 @@ export const createPantrySlice: StateCreator<IPantrySlice> = (set) => ({
         set((state) => ({
             addingIngredients: [...state.addingIngredients, ingredient]
         })),
-    removeAddingIngredient: (ingredient: Ingredient) =>
-        set((state) => ({
-            addingIngredients: state.addingIngredients.filter(
-                (i) => i.name !== ingredient.name
-            )
-        })),
     addEditingIngredient: (ingredient: Ingredient) =>
         set((state) => {
             if (
@@ -103,22 +95,43 @@ export const createPantrySlice: StateCreator<IPantrySlice> = (set) => ({
                 };
             }
         }),
-    removeEditingIngredient: (ingredient: Ingredient) =>
-        set((state) => ({
-            editingIngredients: state.editingIngredients.filter(
-                (i) => i.name !== ingredient.name
-            )
-        })),
     addRemovingIngredient: (ingredient: Ingredient) =>
         set((state) => ({
             removingIngredients: [...state.removingIngredients, ingredient]
         })),
-    removeRemovingIngredient: (ingredient: Ingredient) =>
-        set((state) => ({
-            removingIngredients: state.removingIngredients.filter(
-                (i) => i.name !== ingredient.name
-            )
-        })),
+    applyChanges: () =>
+        set((state) => {
+            if (
+                state.addingIngredients.length === 0 &&
+                state.editingIngredients.length === 0 &&
+                state.removingIngredients.length === 0
+            ) {
+                return state;
+            }
+
+            const updatedIngredients = [
+                ...state.allIngredients,
+                ...state.addingIngredients
+            ].map((ingredient) => {
+                const edited = state.editingIngredients.find(
+                    (i) => i.name === ingredient.name
+                );
+                return edited ?? ingredient;
+            });
+
+            const removedNames = new Set(
+                state.removingIngredients.map((i) => i.name)
+            );
+
+            return {
+                allIngredients: updatedIngredients.filter(
+                    (i) => !removedNames.has(i.name)
+                ),
+                addingIngredients: [],
+                editingIngredients: [],
+                removingIngredients: []
+            };
+        }),
     resetChanges: () =>
         set((state) => ({
             addingIngredients: [],

@@ -25,19 +25,23 @@ export function IngredientDisplay(
         value: unit
     }));
 
-    const onChangeText = (text: string) => {
-        ingredient.quantity = parseFloat(text.replace(/[^0-9.]/g, '')) || 0;
-        useMealPlannerStore.getState().addEditingIngredient(ingredient);
-    };
-
-    const onChangeUnit = (unit: string) => {
-        ingredient.unit = unit as Unit;
-        useMealPlannerStore.getState().addEditingIngredient(ingredient);
-    };
-
+    const onChangeText = useCallback(
+        (text: string) => {
+            ingredient.quantity = parseFloat(text.replace(/[^0-9.]/g, '')) || 0;
+            useMealPlannerStore.getState().addEditingIngredient(ingredient);
+        },
+        [ingredient]
+    );
+    const onChangeUnit = useCallback(
+        ({ value }: { value: Unit }) => {
+            ingredient.unit = value;
+            useMealPlannerStore.getState().addEditingIngredient(ingredient);
+        },
+        [ingredient]
+    );
     const onRemoveIngredient = useCallback(() => {
         useMealPlannerStore.getState().addRemovingIngredient(ingredient);
-    }, []);
+    }, [ingredient]);
 
     return (
         <>

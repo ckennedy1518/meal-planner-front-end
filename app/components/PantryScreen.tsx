@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from 'react-native';
 import { useIsLoggedIn } from '../hooks/useIsLoggedIn';
 import { useMealPlannerStore } from '../state/useMealPlannerStore';
@@ -8,6 +8,7 @@ import { GroceryModalView } from './GroceryModalView';
 import { getGroceryLists } from './helpers/getGroceryLists';
 import { getPantryInfo } from './helpers/getPantryInfo';
 import { IngredientDisplay } from './IngredientDisplay';
+import { NewIngredientNameInput } from './NewIngredientNameInput';
 import { ThemedText } from './ThemedText';
 
 let lastRequestedToken: string | null = null;
@@ -37,6 +38,7 @@ export function PantryScreen(): React.JSX.Element {
     const [isPantryInEditMode, setIsPantryInEditMode] = useState(false);
     const [isCancelChangesModalOpen, setIsCancelChangesModalOpen] =
         useState(false);
+    const [isAddingNewIngredient, setIsAddingNewIngredient] = useState(false);
 
     useEffect(() => {
         if (!isChecking && !isLoggedIn) {
@@ -62,37 +64,36 @@ export function PantryScreen(): React.JSX.Element {
     }, [token]);
 
     // display ingredients on the screen correctly based on current changes in state
-    useEffect(() => {
-        editingIngredients.forEach((ingredient) => {
-            const indexInRemoving = removingIngredients.findIndex(
-                (i) => i.name === ingredient.name
-            );
-            if (indexInRemoving !== -1) {
-                return;
-            }
+    const visibleIngredients: Ingredient[] = useMemo(() => {
+        const removedNames = new Set(removingIngredients.map((i) => i.name));
 
-            const index = ingredients.findIndex(
+        const allIngredients = [...ingredients];
+        if (isPantryInEditMode && addingIngredients.length > 0) {
+            allIngredients.push(...addingIngredients);
+        }
+
+        const updatedIngredients = allIngredients.map((ingredient) => {
+            const edited = editingIngredients.find(
                 (i) => i.name === ingredient.name
             );
-            if (index !== -1) {
-                ingredients[index] = ingredient;
-            }
+            return edited ?? ingredient;
         });
 
-        removingIngredients.forEach((ingredient) => {
-            const index = ingredients.findIndex(
-                (i) => i.name === ingredient.name
-            );
-            if (index !== -1) {
-                ingredients.splice(index, 1);
-            }
-        });
-    }, [ingredients, editingIngredients, removingIngredients]);
+        return updatedIngredients.filter(
+            (ingredient) => !removedNames.has(ingredient.name)
+        );
+    }, [
+        ingredients,
+        editingIngredients,
+        removingIngredients,
+        addingIngredients,
+        isPantryInEditMode
+    ]);
 
     const goGroceryShopping = useCallback(() => {}, []);
     const savePantryChanges = useCallback(() => {
         // TODO: implement saving pantry changes to the server
-        useMealPlannerStore.getState().resetChanges();
+        useMealPlannerStore.getState().applyChanges();
         setIsPantryInEditMode(false);
     }, []);
     const cancelPantryChanges = useCallback(() => {
@@ -106,35 +107,17 @@ export function PantryScreen(): React.JSX.Element {
             setIsPantryInEditMode(false);
         }
     }, [addingIngredients, editingIngredients, removingIngredients]);
-    const addIngredient = useCallback(() => {
-        useMealPlannerStore.getState().addIngredient({
-            name: '',
-            quantity: 0,
-            unit: 'C',
-            isStaple: false
-        });
-    }, []);
 
     return (
         <>
             <ThemedText>Pantry Screen</ThemedText>
-            {ingredients.map((i) => (
+            {visibleIngredients.map((i) => (
                 <IngredientDisplay
                     key={'ingredient_name:' + i.name}
                     ingredient={i}
                     isInEditMode={isPantryInEditMode}
                 />
             ))}
-            {addingIngredients.map((i) => (
-                <IngredientDisplay
-                    key={'adding_ingredient_name:' + i.name}
-                    ingredient={i}
-                    isInEditMode={isPantryInEditMode}
-                />
-            ))}
-            {isPantryInEditMode && (
-                <Button title="Add New Ingredient" onPress={addIngredient} />
-            )}
             <Button
                 title="I went grocery shopping"
                 onPress={() => setIsGroceryModalViewOpen(true)}
@@ -148,6 +131,15 @@ export function PantryScreen(): React.JSX.Element {
             )}
             {isPantryInEditMode ? (
                 <>
+                    <Button
+                        title="Add New Ingredient"
+                        onPress={() => setIsAddingNewIngredient(true)}
+                    />
+                    {isAddingNewIngredient && (
+                        <NewIngredientNameInput
+                            setIsAddingNewIngredient={setIsAddingNewIngredient}
+                        />
+                    )}
                     <Button title="Save Changes" onPress={savePantryChanges} />
                     <Button
                         title="Cancel Changes"
