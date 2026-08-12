@@ -18,15 +18,19 @@ export type Recipe = {
     datePlanned: Date | null;
     lastMade: Date | null;
 };
-export type Ingredient = {
+
+export type IngredientInDatabase = {
     name: string;
+    isStaple: boolean;
+};
+export type Ingredient = IngredientInDatabase & {
     quantity: number;
     unit: Unit;
-    isStaple: boolean;
 };
 export type GroceryListIngredient = Ingredient & {
     quantity_purchased: number;
 };
+
 export type GroceryList = {
     date: Date;
     ingredients: GroceryListIngredient[];
@@ -43,4 +47,8 @@ export type GetPantryInfoResponse = {
 export type GetGroceryListsResponse = {
     message: string;
     grocery_lists: GroceryListWrapper[];
+};
+export type GetIngredientsResponse = {
+    message: string;
+    ingredients: IngredientInDatabase[];
 };
