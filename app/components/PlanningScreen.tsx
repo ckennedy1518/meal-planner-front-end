@@ -1,10 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Button } from 'react-native';
 import { useIsLoggedIn } from '../hooks/useIsLoggedIn';
 import { useMealPlannerStore } from '../state/useMealPlannerStore';
+import { RecipeInput } from './RecipeInput';
 import { ThemedText } from './ThemedText';
 
+/**
+ * this is inside a Parallax scroll view
+ * @returns Recipe planning information & options
+ */
 export function PlanningScreen(): React.JSX.Element {
     const { isChecking, isLoggedIn } = useIsLoggedIn();
+
+    const [isAddingRecipe, setIsAddingRecipe] = useState(false);
 
     useEffect(() => {
         if (!isChecking && !isLoggedIn) {
@@ -20,5 +28,16 @@ export function PlanningScreen(): React.JSX.Element {
     // TODO: Add recipe dates to calendar (and grocery shopping time)
     // TODO: (day 2) suggest recipe based on ingredients in pantry
 
-    return <ThemedText>Planning Screen</ThemedText>;
+    return (
+        <>
+            <ThemedText>Planning Screen</ThemedText>
+            {isAddingRecipe && (
+                <RecipeInput setIsAddingRecipe={setIsAddingRecipe} />
+            )}
+            <Button
+                title="Add Recipe"
+                onPress={() => setIsAddingRecipe(true)}
+            />
+        </>
+    );
 }
